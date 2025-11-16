@@ -1,0 +1,176 @@
+Coding (Java – Eclipse)
+1. model/Donor.java
+
+package model;
+
+public class Donor {
+    private int id;
+    private String name;
+    private int age;
+    private String bloodGroup;
+    private String contactNumber;
+
+    public Donor(int id, String name, int age, String bloodGroup, String contactNumber) {
+        this.id = id;
+        this.name = name;
+        this.age = age;
+        this.bloodGroup = bloodGroup;
+        this.contactNumber = contactNumber;
+    }
+
+    // Getters
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public int getAge() { return age; }
+    public String getBloodGroup() { return bloodGroup; }
+    public String getContactNumber() { return contactNumber; }
+
+    // Display method
+    public void display() {
+        System.out.println("ID: " + id);
+        System.out.println("Name: " + name);
+        System.out.println("Age: " + age);
+        System.out.println("Blood Group: " + bloodGroup);
+        System.out.println("Contact Number: " + contactNumber);
+        System.out.println("---------------------------------");
+    }
+}
+
+
+---
+
+📂 2. database/DBConnection.java
+
+package database;
+import java.sql.*;
+
+public class DBConnection {
+    private static final String URL = "jdbc:mysql://localhost:3306/bloodbank";
+    private static final String USER = "root";
+    private static final String PASSWORD = "yourpassword";
+
+    public static Connection getConnection() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            return DriverManager.getConnection(URL, USER, PASSWORD);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+}
+
+🧠 Note:
+Before running, create a MySQL database:
+
+CREATE DATABASE bloodbank;
+USE bloodbank;
+CREATE TABLE donors (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(100),
+  age INT,
+  bloodGroup VARCHAR(10),
+  contactNumber VARCHAR(20)
+);
+
+
+---
+
+📂 3. server/BloodBankServer.java
+
+package server;
+import database.DBConnection;
+import model.Donor;
+import java.sql.*;
+import java.util.*;
+
+public class BloodBankServer {
+    public void addDonor(Donor donor) {
+        try (Connection con = DBConnection.getConnection()) {
+            String query = "INSERT INTO donors (name, age, bloodGroup, contactNumber) VALUES (?, ?, ?, ?)";
+            PreparedStatement ps = con.prepareStatement(query);
+            ps.setString(1, donor.getName());
+            ps.setInt(2, donor.getAge());
+            ps.setString(3, donor.getBloodGroup());
+            ps.setString(4, donor.getContactNumber());
+            ps.executeUpdate();
+            System.out.println("✅ Donor added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void viewAllDonors() {
+        try (Connection con = DBConnection.getConnection()) {
+            Statement stmt = con.createStatement();
+            ResultSet rs = stmt.executeQuery("SELECT * FROM donors");
+            while (rs.next()) {
+                Donor donor = new Donor(
+                    rs.getInt("id"),
+                    rs.getString("name"),
+                    rs.getInt("age"),
+                    rs.getString("bloodGroup"),
+                    rs.getString("contactNumber")
+                );
+                donor.display();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void searchByBloodGroup(String bg) {
+        try (Connection con = DBConnection.getConnection()) {
+            String query = "SELECT * FROM donors WHERE bloodGroup = ?";
+            PreparedStatement ps = con.prepareStatement(query);
+            ps.setString(1, bg);
+            ResultSet rs = ps.executeQuery();
+
+            boolean found = false;
+            while (rs.next()) {
+                Donor donor = new Donor(
+                    rs.getInt("id"),
+                    rs.getString("name"),
+                    rs.getInt("age"),
+                    rs.getString("bloodGroup"),
+                    rs.getString("contactNumber")
+                );
+                donor.display();
+                found = true;
+            }
+
+            if (!found) {
+                System.out.println("No donors found with blood group " + bg);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+
+---
+
+📂 4. client/BloodBankClient.java
+
+package client;
+import ui.BloodBankUI;
+
+public class BloodBankClient {
+    public static void main(String[] args) {
+        BloodBankUI ui = new BloodBankUI();
+        ui.start();
+    }
+}
+
+
+---
+
+📂 5. ui/BloodBankUI.java
+
+package ui;
+import model.Donor;
+import server.BloodBankServer;
+import java.util.Scanner;
+
+public class BloodBankUI
